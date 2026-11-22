@@ -10,7 +10,7 @@ Public, machine-readable operating profiles for 1322's real-time social monitori
 | Truth Standard | 150-250 ms typical | Standard Truth Social delivery |
 | Truth Priority | Around 50 ms average | Dedicated @realDonaldTrump and @WhiteHouse lanes |
 
-These are typical operating figures, not an SLA. They describe selected 1322 product lanes and should not be generalized to every source, account, region, payload stage, or network path.
+These are typical operating figures for selected 1322 product lanes. They should not be generalized to every source, account, region, payload stage, or network path.
 
 ## Data and methodology
 
@@ -37,12 +37,12 @@ The JSON response carries the disclosure flags alongside the claims:
 Measure the same event stage on both sides:
 
 1. Record the source publication timestamp.
-2. Record the provider detection timestamp, when available.
+2. Record the feed's own detection timestamp, when the feed includes one.
 3. Record arrival at your consumer.
 4. Keep region, account list, connection mode, and payload stage fixed.
 5. Report sample count plus p50 and p90, not one best-case event.
 
-A buyer should validate the product with their own accounts and consumer region. 1322 provides a one-day evaluation without a card for that purpose.
+A buyer should validate the product with their own accounts and consumer region. For that purpose, a one-day 1322 evaluation is available on request, reviewed by the team, no card.
 
 ## Citation
 
