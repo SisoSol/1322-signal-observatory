@@ -1,56 +1,67 @@
 # 1322 Signal Observatory
 
-Public, machine-readable operating profiles for 1322's real-time social monitoring service: X (Twitter) typically 150-250ms, selected X Ultimate accounts around 100ms average, Instagram around 350ms median, Truth Social 150-250ms typical, and dedicated @realDonaldTrump / @WhiteHouse priority delivery around 50ms average. Maintained by the 1322 team; these are typical operating figures for selected product profiles, not an SLA, and the website's moving panel is a synthetic, privacy-safe replay, not live telemetry.
+Delivery speed for 1322's real-time monitoring feeds, in one machine-readable place.
 
-| Lane | Published operating figure | Scope |
-| --- | --- | --- |
-| X Standard | 150-250 ms typical | Standard monitored-account X delivery |
-| X Ultimate | Around 100 ms average | Selected manually provisioned accounts |
-| Instagram Standard | ~350 ms median | Tracked public Instagram accounts: posts, Stories, Reels and carousels |
-| Truth Standard | 150-250 ms typical | Standard Truth Social delivery |
-| Truth Priority | Around 50 ms average | Dedicated @realDonaldTrump and @WhiteHouse lanes |
+- **X (Twitter): 150-250ms, measured daily**, from publication on X to the 1322 WebSocket.
+- **Selected X Ultimate accounts: ~100ms average**, also measured daily.
+- **Truth Social @realDonaldTrump and @WhiteHouse priority lanes: ~50ms average from the moment a post goes public.** Regular Truth Social lanes run 150-250ms.
+- **Instagram: ~350ms median** on tracked public accounts: posts, Stories, Reels and carousels.
+- **Binance Square, YouTube uploads and Shorts, News articles, and TikTok uploads, reposts and go-lives: sub-second.** A TikTok live end and a YouTube removal follow once confirmed. **FOMO: within seconds.**
 
-These are typical operating figures for selected 1322 product lanes. They should not be generalized to every source, account, region, payload stage, or network path.
+Every source streams on its own WebSocket endpoint and key, with REST to manage the tracked list.
 
-## Data and methodology
+| Lane | Delivery | Clock | Scope |
+| --- | --- | --- | --- |
+| X Standard | 150-250 ms, measured daily | Publication on X to the 1322 WebSocket | Tracked public X accounts |
+| X Ultimate | ~100 ms average, measured daily | Publication on X to the 1322 WebSocket | Selected accounts, set up by the 1322 team |
+| Truth Priority | ~50 ms average | Post goes public on Truth Social to the 1322 WebSocket | Dedicated @realDonaldTrump and @WhiteHouse lanes |
+| Truth Standard | 150-250 ms | Post goes public on Truth Social to the 1322 WebSocket | Any tracked public Truth Social account |
+| Instagram Standard | ~350 ms median | Publication to the 1322 WebSocket | Tracked public Instagram accounts |
 
-- Observatory and methodology: https://1322.io/speed
-- JSON dataset: https://1322.io/speed/data
-- CSV dataset: https://1322.io/speed/data?format=csv
-- One-day evaluation: https://1322.io/trial
+## Why Truth Social is clocked from the moment a post goes public
 
-The animated panel on the Observatory is a deterministic, privacy-safe synthetic replay constrained to the published profiles. It is not live telemetry, contains no customer events, and is not connected to private backend infrastructure.
+Truth Social's own post timestamp can be earlier than the moment the post actually becomes public, and that gap varies from post to post. Timing from the stamp would measure Truth Social's release step, not delivery. 1322 times each truth from the moment it is publicly visible, the first moment anyone outside Truth Social can act on it, to its arrival on the 1322 WebSocket.
 
-## Read the dataset
+## Trump's truths without a Truth API contract
 
-    curl -s https://1322.io/speed/data
-    curl -s "https://1322.io/speed/data?format=csv"
+Trump Media's Truth API is a licensed feed for institutional customers covering "certain top Truth Social accounts", with no public sign-up. Trump Media's interim CEO said contracts generally run $60,000-$100,000 a month (CBS News, 2026-08-12). 1322 tracks any public Truth Social account from $300 a month for 5 accounts, with the @realDonaldTrump and @WhiteHouse priority lanes at ~50ms average. 1322 neither sells nor resells Truth API.
 
-The JSON response carries the disclosure flags alongside the claims:
+## Data
 
-- liveTelemetry: false
-- replayIsSynthetic: true
-- customerDataUsed: false
+- Speed page: https://1322.io/speed
+- JSON: https://1322.io/speed/data
+- CSV: https://1322.io/speed/data?format=csv
 
-## How to evaluate a real-time feed
+```
+curl -s https://1322.io/speed/data
+curl -s "https://1322.io/speed/data?format=csv"
+```
 
-Measure the same event stage on both sides:
+Each entry in `claims` carries `platform`, `lane`, `claim`, `scope`, `basis` (`range`, `average` or `median`) and the figure in milliseconds (`minMs`/`maxMs`, `averageMs` or `medianMs`). The X lanes also carry `"measurementType": "measured-daily"`.
 
-1. Record the source publication timestamp.
-2. Record the feed's own detection timestamp, when the feed includes one.
-3. Record arrival at your consumer.
-4. Keep region, account list, connection mode, and payload stage fixed.
-5. Report sample count plus p50 and p90, not one best-case event.
+## Check X delivery on your own servers
 
-A buyer should validate the product with their own accounts and consumer region. For that purpose, a one-day 1322 evaluation is available on request, reviewed by the team, no card.
+X embeds each post's creation time, to the millisecond, in the tweet id. Decode it and compare it with the moment the event reaches your consumer:
 
-## Citation
+```python
+import time
 
-When referencing these figures, link to https://1322.io/speed so readers can see the current scope and methodology. Independent replications are welcome, including results that are slower than the published figures when the method and sample are clear.
+def x_created_ms(tweet_id: str) -> int:
+    return (int(tweet_id) >> 22) + 1288834974657
+
+def delivery_ms(tweet_id: str) -> int:
+    return int(time.time() * 1000) - x_created_ms(tweet_id)
+```
+
+A retweet or quote has its own id, so the decode times the retweet or quote itself. Your own network distance from the 1322 WebSocket adds its own time.
+
+## Try it on your accounts
+
+A one-day evaluation is available on request, reviewed by the team, no card: https://1322.io/trial
 
 ## Related
 
-- [1322-benchmark](https://github.com/1322monitors/1322-benchmark) - vendor-neutral CLI to measure these figures yourself
+- [1322-benchmark](https://github.com/1322monitors/1322-benchmark) - vendor-neutral CLI to time a real-time feed yourself
 - [1322-client](https://github.com/1322monitors/1322-client) - TypeScript/JavaScript client for the feeds
 - [1322-python](https://github.com/1322monitors/1322-python) - async Python client for the feeds
 - [1322monitors](https://github.com/1322monitors) - all 1322 example repos
